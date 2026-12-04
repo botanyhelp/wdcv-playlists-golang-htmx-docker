@@ -3,11 +3,13 @@ package main
 import (
 	"embed"
 	"encoding/csv"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -500,6 +502,7 @@ func main() {
 	http.HandleFunc("/", handleIndex)
 	http.HandleFunc("/tracks", handleFilterTracks)
 	http.HandleFunc("/refresh", handleRefresh)
+	http.HandleFunc("/api/lyrics", handleLyrics)
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -553,4 +556,95 @@ func handleRefresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	handleIndex(w, r)
+}
+
+type LRCLibResponse struct {
+	ID           int     `json:"id"`
+	TrackName    string  `json:"trackName"`
+	ArtistName   string  `json:"artistName"`
+	AlbumName    string  `json:"albumName"`
+	Duration     float64 `json:"duration"`
+	Instrumental bool    `json:"instrumental"`
+	PlainLyrics  string  `json:"plainLyrics"`
+	SyncedLyrics string  `json:"syncedLyrics"`
+}
+
+var lyricsCache sync.Map // map[string]string
+
+func fetchLyricsFromLRCLib(artist, track string) string {
+	cacheKey := strings.ToLower(strings.TrimSpace(artist) + "|" + strings.TrimSpace(track))
+	if val, ok := lyricsCache.Load(cacheKey); ok {
+		return val.(string)
+	}
+
+	// Try GET endpoint
+	getURL := fmt.Sprintf("https://lrclib.net/api/get?artist_name=%s&track_name=%s", url.QueryEscape(artist), url.QueryEscape(track))
+	resp, err := http.Get(getURL)
+	if err == nil && resp.StatusCode == http.StatusOK {
+		var res LRCLibResponse
+		if json.NewDecoder(resp.Body).Decode(&res) == nil {
+			resp.Body.Close()
+			if res.PlainLyrics != "" {
+				lyricsCache.Store(cacheKey, res.PlainLyrics)
+				return res.PlainLyrics
+			}
+			if res.Instrumental {
+				msg := "[Instrumental Track - No Lyrics]"
+				lyricsCache.Store(cacheKey, msg)
+				return msg
+			}
+		} else {
+			resp.Body.Close()
+		}
+	} else if resp != nil {
+		resp.Body.Close()
+	}
+
+	// Fallback to Search endpoint
+	searchURL := fmt.Sprintf("https://lrclib.net/api/search?artist_name=%s&track_name=%s", url.QueryEscape(artist), url.QueryEscape(track))
+	resp2, err := http.Get(searchURL)
+	if err == nil && resp2.StatusCode == http.StatusOK {
+		var results []LRCLibResponse
+		if json.NewDecoder(resp2.Body).Decode(&results) == nil {
+			resp2.Body.Close()
+			for _, res := range results {
+				if res.PlainLyrics != "" {
+					lyricsCache.Store(cacheKey, res.PlainLyrics)
+					return res.PlainLyrics
+				}
+				if res.Instrumental {
+					msg := "[Instrumental Track - No Lyrics]"
+					lyricsCache.Store(cacheKey, msg)
+					return msg
+				}
+			}
+		} else {
+			resp2.Body.Close()
+		}
+	} else if resp2 != nil {
+		resp2.Body.Close()
+	}
+
+	notFoundMsg := fmt.Sprintf("No lyrics found on LRCLIB for \"%s\" by \"%s\". (DJ metadata spelling may differ or lyrics are not hosted)", track, artist)
+	lyricsCache.Store(cacheKey, notFoundMsg)
+	return notFoundMsg
+}
+
+func handleLyrics(w http.ResponseWriter, r *http.Request) {
+	artist := r.URL.Query().Get("artist")
+	track := r.URL.Query().Get("track")
+
+	if artist == "" || track == "" {
+		fmt.Fprint(w, "Artist and Track name required.")
+		return
+	}
+
+	lyrics := fetchLyricsFromLRCLib(artist, track)
+
+	html := fmt.Sprintf("<div style='margin-bottom: 1rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem;'><strong>%s</strong> by <strong>%s</strong></div><div style='white-space: pre-wrap;'>%s</div>",
+		template.HTMLEscapeString(track),
+		template.HTMLEscapeString(artist),
+		template.HTMLEscapeString(lyrics))
+
+	fmt.Fprint(w, html)
 }

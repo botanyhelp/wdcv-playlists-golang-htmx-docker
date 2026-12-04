@@ -85,5 +85,21 @@
     </tbody>
 </table>
 
+<!-- Lyrics Modal -->
+<div id="lyrics-modal" style="display:none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; padding: 1rem;">
+    <div style="background: white; border-radius: 8px; max-width: 650px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
+        <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin:0; font-size: 1.1rem; color: #0066cc;">Song Lyrics (via LRCLIB)</h3>
+            <button onclick="document.getElementById('lyrics-modal').style.display='none'" style="background: none; border: none; font-size: 1.25rem; cursor: pointer; color: #666; padding: 0.25rem 0.5rem;" type="button">&times;</button>
+        </div>
+        <div id="lyrics-modal-body" style="padding: 1.5rem; overflow-y: auto; flex: 1; font-family: monospace; line-height: 1.5; font-size: 0.9rem; color: #333;">
+            Loading lyrics...
+        </div>
+        <div style="padding: 0.75rem 1.5rem; border-top: 1px solid #eee; text-align: right; background: #f9fafb; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;">
+            <button onclick="document.getElementById('lyrics-modal').style.display='none'" style="padding: 0.4rem 1rem; background: #666; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem;" type="button">Close</button>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>
