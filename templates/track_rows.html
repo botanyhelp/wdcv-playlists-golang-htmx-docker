@@ -3,7 +3,7 @@
     <td>{{.Timestamp.Format "01/02/2006 15:04"}}</td>
     <td><strong>{{.Artist}}</strong></td>
     <td>
-        <a href="#" hx-get="/api/lyrics?artist={{urlquery .Artist}}&track={{urlquery .Title}}" hx-target="#lyrics-modal-body" onclick="document.getElementById('lyrics-modal').style.display='flex'; document.getElementById('lyrics-modal-body').innerHTML='Loading lyrics...';" style="color: #0066cc; text-decoration: none; cursor: pointer;" title="Click to view lyrics from LRCLIB">{{.Title}}</a>
+        <a href="#" hx-get="/api/lyrics?artist={{urlquery .Artist}}&track={{urlquery .Title}}" hx-target="#lyrics-modal-body" onclick="document.getElementById('lyrics-modal').style.display='flex'; document.getElementById('lyrics-modal-body').innerHTML='Loading lyrics...';" style="color: #0066cc; text-decoration: underline; font-weight: 500; cursor: pointer;" title="Click to view lyrics from LRCLIB">{{.Title}}</a>
         <span style="font-size: 0.75rem; color: #888; margin-left: 0.25rem;" title="View Lyrics">🎵</span>
     </td>
     <td>{{.ShowName}}</td>

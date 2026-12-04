@@ -306,6 +306,9 @@ func (ds *DataStore) FetchRemote() error {
 			return err
 		}
 		tracks = unifyShowNames(tracks)
+		sort.Slice(tracks, func(i, j int) bool {
+			return tracks[i].Timestamp.After(tracks[j].Timestamp)
+		})
 		showSet := make(map[string]struct{})
 		for _, tr := range tracks {
 			if tr.ShowName != "" && !strings.EqualFold(tr.ShowName, "show name") {
@@ -395,6 +398,9 @@ func (ds *DataStore) FetchRemote() error {
 	}
 
 	allTracks = unifyShowNames(allTracks)
+	sort.Slice(allTracks, func(i, j int) bool {
+		return allTracks[i].Timestamp.After(allTracks[j].Timestamp)
+	})
 
 	ds.Lock()
 	ds.Tracks = allTracks
